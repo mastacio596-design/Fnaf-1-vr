@@ -8,7 +8,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eee;font-f
 button{font:bold 18px monospace;padding:12px 22px;margin:6px;border:0;border-radius:8px;background:#b33;color:#fff}
 canvas{display:block}video{display:none}
 </style></head><body>
-<div id="menu"><h2>TURNO NOCTURNO</h2><p>La juguetería · Sobrevive hasta las 6 AM<br>Apunta con el índice y junta índice y pulgar para pulsar.<br>Sin manos: mira el botón y toca la pantalla.</p>
+<div id="menu"><h2>TURNO NOCTURNO</h2><p>La juguetería · Sobrevive hasta las 6 AM<br>Pon la mano sobre un botón y apriétala (cierra el puño) para pulsar.<br>Sin manos: mira el botón y toca la pantalla.</p>
 <button id="bvr">Jugar en VR BOX</button><button id="bfl">Jugar sin visor</button><p id="msg"></p></div>
 <video id="cam" playsinline muted></video>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -88,14 +88,14 @@ const B=BONES.map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01
 const cursor=new THREE.Mesh(new THREE.SphereGeometry(.008),new THREE.MeshBasicMaterial({color:0xffff00,depthTest:false}));cursor.renderOrder=9;scene.add(cursor);
 hand.visible=false;let pinched=false,ray=new THREE.Raycaster(),lastSeen=0;
 function hit(){return ray.intersectObjects(buttons.filter(b=>b.visible))[0]}
-function press(){if(ac)ac.resume();const h=hit();if(h&&(!S.over||h.object===retry))h.object.fn()}
+function press(){if(ac)ac.resume();const h=hit();if(h&&(!S.over||h.object===retry)){h.object.sq=performance.now();h.object.fn()}}
 function onHands(r){const L=r.multiHandLandmarks&&r.multiHandLandmarks[0];if(!L){hand.visible=false;pinched=false;return}
 hand.visible=true;lastSeen=performance.now();
 L.forEach((p,i)=>J[i].position.lerp(new V((p.x-.5)*.9,(.5-p.y)*.7,-.55-p.z*.4),.6));
 BONES.forEach(([a,b],i)=>{const d=J[b].position.clone().sub(J[a].position);B[i].position.copy(J[a].position).addScaledVector(d,.5);B[i].scale.y=d.length();B[i].quaternion.setFromUnitVectors(new V(0,1,0),d.normalize())});
-const size=J[0].position.distanceTo(J[9].position),g=J[4].position.distanceTo(J[8].position)/size;
-if(!pinched&&g<.35){pinched=true;aim();press()}else if(g>.55)pinched=false}
-function aim(){cam.updateMatrixWorld(true);const o=cam.getWorldPosition(new V()),t=hand.visible?J[8].getWorldPosition(new V()):o.clone().add(cam.getWorldDirection(new V()));
+const size=J[0].position.distanceTo(J[9].position),g=[8,12,16,20].reduce((t,i)=>t+J[i].position.distanceTo(J[0].position),0)/4/size;
+if(!pinched&&g<1.15){pinched=true;aim();press()}else if(g>1.5)pinched=false}
+function aim(){cam.updateMatrixWorld(true);const o=cam.getWorldPosition(new V()),t=hand.visible?J[9].getWorldPosition(new V()):o.clone().add(cam.getWorldDirection(new V()));
 ray.set(o,t.sub(o).normalize())}
 async function hands(){try{const v=$('cam');v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:640,height:480}});await v.play();
 const h=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
@@ -122,7 +122,7 @@ reset();hands();let last=performance.now();
 R.setAnimationLoop(now=>{const dt=Math.min((now-last)/1000,.1);last=now;head();update(dt);
 if(now-lastSeen>600)hand.visible=false;aim();const h=hit();
 cursor.visible=vr||hand.visible;cursor.position.copy(h?h.point:ray.ray.at(1.2,new V()));
-buttons.forEach(b=>b.scale.setScalar(h&&h.object===b?1.15:1));
+buttons.forEach(b=>b.scale.setScalar(now-b.sq<180?.75:h&&h.object===b?1.15:1));
 doors.forEach((d,i)=>d.position.y+=((S.door[i]?1.15:3.5)-d.position.y)*.25);
 lights.forEach((l,i)=>l.intensity=S.light[i]?1.6:0);
 props.forEach((p,i)=>p.visible=i==S.view);
